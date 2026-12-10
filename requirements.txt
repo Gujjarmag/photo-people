@@ -1,0 +1,7 @@
+numpy>=1.26
+opencv-python>=4.9
+pillow>=10.0
+pillow-heif>=0.16
+scikit-learn>=1.4
+openvino>=2024.0
+onnxruntime-directml>=1.18

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo People</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#fff;--ink:#22201c;--muted:#77716a;--line:#e4dfd6;--accent:#8a5a2b;--sel:#f1e6d8}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1917;--panel:#23221f;--ink:#ece8e1;--muted:#9b958c;--line:#36332e;--accent:#d9a46b;--sel:#3a3127}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.4 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:300px 1fr;height:100vh}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+aside header{padding:14px 14px 8px}
+h1{font-size:17px;margin:0 0 8px}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+#q{width:100%;padding-right:30px}.qbox{position:relative}
+#qx{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:none;padding:2px 8px;color:var(--muted);font-size:15px}
+h1{cursor:pointer}
+.fb{position:absolute;border:2px solid #ffcc33;border-radius:4px;box-shadow:0 0 0 1px #0009;pointer-events:none}
+.ph .pic{position:absolute;inset:0;overflow:hidden}
+#faceBtn[aria-pressed="true"]{border-color:var(--accent);background:var(--sel)}
+.wide{position:relative;display:inline-block;max-width:100%}.wide img{display:block;max-width:100%;max-height:220px;border-radius:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pair{display:flex;align-items:center;gap:8px}.pair img{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--line)}
+.pair span{font-size:22px;color:var(--muted)}
+.card .btns{display:flex;gap:6px;flex-wrap:wrap}
+.tc img.face{width:120px;height:120px;border-radius:50%;object-fit:cover;background:var(--line)}
+#who{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:8}
+#who .box{background:var(--panel);border-radius:12px;padding:20px;width:min(620px,94vw);position:relative;display:flex;flex-direction:column;gap:10px}
+#who h3{margin:0;font-size:18px}#whoFace{width:150px;height:150px;border-radius:50%;object-fit:cover;flex:none;background:var(--line)}
+#who .pics{display:flex;gap:14px;align-items:center}#who .wide img{max-height:260px}
+#whoClose{position:absolute;top:10px;right:10px;border-radius:50%;padding:4px 10px}
+#whoName{width:100%;font-size:16px}#whoMsg{color:var(--accent);font-weight:600}
+#fold{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:8}
+#fold .box{background:var(--panel);border-radius:12px;padding:20px;width:min(640px,94vw);position:relative;display:flex;flex-direction:column;gap:10px}
+#fold h3{margin:0;font-size:18px}#foldClose{position:absolute;top:10px;right:10px;border-radius:50%;padding:4px 10px}
+#foldList{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}
+.fr{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fr .fp{flex:1;min-width:0;word-break:break-all}.fr .fp small{display:block;color:var(--muted)}
+#foldPath{flex:1}#scanLine{margin-top:6px;font-size:12px;color:var(--accent)}#scanLine:empty{display:none}
+#bars{display:flex;gap:6px;margin-top:8px}#bars button{flex:1}
+.opts{display:flex;gap:10px;color:var(--muted);font-size:12px;margin-top:8px;align-items:center}
+#people{overflow:auto;flex:1;padding:4px 8px 12px}
+.p{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.p:hover{background:var(--bg)}.p.on{background:var(--sel)}
+.p img{width:60px;height:60px;border-radius:50%;object-fit:cover;flex:none;background:var(--line)}
+.p .nm{flex:1;min-width:0}
+.p .nm b{display:block;font-weight:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p .nm.un b{color:var(--muted);font-style:italic}
+.p .nm small{display:block;color:var(--muted);font-size:12px}
+main{overflow:auto;min-height:0}
+#head{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:2}
+#head img{width:140px;height:140px;border-radius:50%;object-fit:cover;background:var(--line)}
+#undo{min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undo:disabled{opacity:.45;cursor:default}#undo.flash{border-color:var(--accent);background:var(--sel)}
+#rcbar{display:flex;gap:10px;align-items:center;width:100%;background:var(--sel);border-radius:8px;padding:8px 12px}
+.ph em{position:absolute;left:0;right:0;top:0;padding:3px 6px;font:600 11px system-ui;font-style:normal;color:#fff;background:#8a2b2bcc}
+#name{font-size:18px;font-weight:600;width:260px}
+.sub{color:var(--muted);font-size:12px}
+#grid{padding:8px 20px 40px}
+h2{font-size:14px;color:var(--muted);margin:18px 0 8px;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--line);cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,#0009);opacity:0;transition:.15s}
+.ph:hover span{opacity:1}
+.ph .ck{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#0005;opacity:0;transition:.15s;cursor:pointer}
+.ph:hover .ck,.selecting .ph .ck{opacity:1}
+.ph.sel .ck{background:var(--accent);opacity:1}.ph.sel .ck::after{content:"✓";color:#fff;font:bold 14px/20px system-ui;display:block;text-align:center}
+.ph.sel img{opacity:.75}.ph.sel{outline:3px solid var(--accent);outline-offset:-3px}
+#selbar{display:flex;gap:10px;align-items:center;width:100%;padding-top:4px}
+.ph b{position:absolute;top:6px;left:6px;font-size:10px;letter-spacing:.05em;padding:1px 5px;border-radius:4px;background:#000a;color:#fff}
+.empty{color:var(--muted);padding:60px 20px;text-align:center}
+#lb{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;z-index:9}
+#lb.on{display:flex}
+#lb .img{flex:1;min-height:0;position:relative;overflow:hidden}
+#zoom{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform-origin:0 0}
+#zoom.big{cursor:grab}#zoom.drag{cursor:grabbing}
+#faceLayer{position:absolute;pointer-events:none}
+#faceLayer div{position:absolute;border:3px solid #ffcc33;border-radius:8px;box-shadow:0 0 0 2px #000a,0 0 18px #ffcc3399;opacity:0;transition:opacity .7s}
+#faceLayer div span{position:absolute;left:-3px;bottom:100%;margin-bottom:4px;white-space:nowrap;background:#ffcc33;color:#222;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px}
+#faceLayer.on div{opacity:1;transition:opacity .2s}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+#lb .bar{display:flex;gap:10px;align-items:center;padding:10px 16px;color:#ddd;font-size:12px;flex-wrap:wrap}
+#lb .bar .path{flex:1;min-width:200px;word-break:break-all}
+#lb button,#lb input{background:#333;color:#eee;border-color:#555}
+#lbMove{width:220px}#lbNote{color:#ffcc33;font-weight:600}
+#close{position:absolute;top:12px;right:16px;z-index:3;font-size:20px;line-height:1;padding:8px 13px;border-radius:50%}
+@media (max-width:700px){body{grid-template-columns:1fr;grid-template-rows:40vh 1fr}aside{border-right:0;border-bottom:1px solid var(--line)}#name{width:100%}}
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1 id="homeBtn" title="Back to the start page">Photo People</h1>
+    <div class="qbox"><input id="q" placeholder="Search names…" autocomplete="off"><button id="qx" hidden title="Clear the search (Esc)">✕</button></div>
+    <div class="opts"><label><input type="checkbox" id="showSmall"> show groups under 3 photos</label></div>
+    <div class="opts"><label><input type="checkbox" id="namedOnly"> named only</label><span id="tot"></span></div>
+    <div id="bars"><button id="undo" disabled title="Undo your last change (Ctrl+Z)">↶ Undo</button>
+      <button id="foldBtn" title="Choose the folders with your photos and videos" style="flex:0 0 auto">📁 Folders</button></div>
+    <div id="scanLine"></div>
+  </header>
+  <div id="people"></div>
+</aside>
+<main>
+  <div id="head" hidden>
+    <img id="cover" alt="">
+    <div>
+      <input id="name" placeholder="Type a name and press Enter">
+      <div class="sub" id="meta"></div>
+    </div>
+    <span style="flex:1"></span>
+    <select id="mergeInto"><option value="">Same person as…</option></select>
+    <button id="recheck" title="After you have moved some wrong pictures out, this finds the other pictures that look like them">🔍 Re-check pictures</button>
+    <button id="hide" title="Hide this group (not a person / stranger)">Hide</button>
+    <div id="rcbar" hidden><span id="rcmsg" style="flex:1"></span><button id="rcApply">Move them as suggested</button><button id="rcClose">Dismiss</button></div>
+    <div id="selbar">
+      <span class="sub" id="selc">Tick pictures (○ top-right corner) to move them to someone else.</span>
+      <select id="moveTo" hidden></select>
+      <button id="faceBtn" aria-pressed="false" title="Outline this person's face on every picture">▢ Show faces</button>
+      <button id="selAll">Select all</button>
+      <button id="clearSel" hidden>Clear</button>
+    </div>
+  </div>
+  <div id="grid"><div class="empty">Pick a person on the left to see all their pictures.</div></div>
+</main>
+<div id="lb">
+  <div class="img"><div id="zoom"><img id="lbImg" alt="" draggable="false"><div id="faceLayer"></div></div></div>
+  <div class="bar">
+    <button id="prev">◀</button><button id="next">▶</button>
+    <span class="path" id="lbPath"></span>
+    <button id="rotate" title="Turn this picture a quarter turn clockwise; it stays turned (key: R)">⟳ Rotate</button>
+    <button id="showFace" hidden title="Outline this person's face again (key: F)">▢ Show face</button>
+    <button id="play" hidden>▶ Play video from here</button>
+    <button id="reveal">Show in folder</button>
+    <span id="lbNote"></span>
+    <input id="lbMove" list="lbNames" placeholder="Move to… (M)" autocomplete="off" title="Type a name and pick it: this picture moves there and the next one opens">
+    <datalist id="lbNames"></datalist>
+    <button id="notThem">Not this person</button>
+  </div>
+  <button id="close" title="Close (Esc)">✕</button>
+</div>
+<div id="who" hidden>
+  <div class="box">
+    <button id="whoClose" title="Not now (Esc)">✕</button>
+    <h3>Who is this?</h3>
+    <div class="pics"><img id="whoFace" alt=""><div class="wide" id="whoWide"></div></div>
+    <div class="sub" id="whoWhere"></div>
+    <input id="whoName" list="whoNames" placeholder="Type their name and press Enter" autocomplete="off">
+    <datalist id="whoNames"></datalist>
+    <div class="btns" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button id="whoSave">Save</button><button id="whoSkip">Skip — show someone else</button><span id="whoMsg"></span>
+    </div>
+    <div class="sub">Only this picture is moved. Other pictures that clearly look like the same person are moved too (one Undo step).</div>
+  </div>
+</div>
+<div id="fold" hidden>
+  <div class="box">
+    <button id="foldClose" title="Close (Esc)">✕</button>
+    <h3>Your photo and video folders</h3>
+    <div class="sub">Add every folder that has your photos or videos: one now, more later, whenever you like. Folders inside them are included.
+      New pictures are found when you press Scan (it also runs by itself after you add a folder). Your files are only read, never changed.</div>
+    <div id="foldList"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="foldAdd">➕ Add a folder…</button>
+      <input id="foldPath" placeholder="…or paste a folder path and press Enter" autocomplete="off">
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button id="scanBtn">🔍 Scan for new photos and videos</button><button id="scanStop" hidden>Stop</button>
+      <span class="sub" id="foldMsg" style="flex:1"></span>
+    </div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let people = [], cur = null, photos = [], idx = 0;
+const label = p => p.name || `Unnamed #${p.id}`;
+const post = (u, b) => fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)}).then(r => r.json());
+const fmtT = t => { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+async function loadPeople() {
+  people = await fetch("/api/persons").then(r => r.json());
+  renderPeople();
+  const named = people.filter(p => p.name && !p.removed).sort((a, b) => a.name.localeCompare(b.name))
+    .map(p => `<option value="${p.id}">${esc(p.name)} (${p.n})</option>`).join("");
+  $("#mergeInto").innerHTML = '<option value="">Same person as…</option>' + named;
+  fillMoveTo();
+  refreshUndo();
+}
+function fillMoveTo() {
+  const named = people.filter(p => p.name && !p.removed && (!cur || p.id !== cur.id)).sort((a, b) => a.name.localeCompare(b.name))
+    .map(p => `<option value="${p.id}">${esc(p.name)} (${p.n})</option>`).join("");
+  $("#moveTo").innerHTML = '<option value="">Move selected to…</option><option value="new">➕ A new person</option>' +
+    (cur && cur.removed ? "" : '<option value="none">✕ Not this person (removed)</option>') + named;
+  // same choices for the open picture; two people can share a name, so those get their number added
+  const list = people.filter(p => p.name && !p.removed && (!cur || p.id !== cur.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const dupe = n => list.filter(p => p.name === n).length > 1;
+  lbChoices = new Map([["➕ A new person", "new"], ...(cur && cur.removed ? [] : [["✕ Not this person", "none"]]),
+    ...list.map(p => [dupe(p.name) ? `${p.name} (#${p.id})` : p.name, String(p.id)])]);
+  $("#lbNames").innerHTML = [...lbChoices.keys()].map(k => `<option value="${esc(k)}">`).join("");
+}
+let lbChoices = new Map(), lbLast = null;
+async function refreshUndo(flash) {
+  const {label} = await fetch("/api/undo").then(r => r.json()).catch(() => ({}));
+  const b = $("#undo"); b.disabled = !label; b.textContent = label ? `↶ Undo: ${label}` : "↶ Undo"; b.title = (label || "Nothing to undo") + " (Ctrl+Z)";
+  if (flash && label) { b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 1500); }
+}
+async function doUndo() {
+  if ($("#undo").disabled) return;
+  const r = await post("/api/undo", {}).catch(() => ({}));
+  if (!r.ok) return alert(r.error || "Could not undo. Close the Photo People window and open it again.");
+  await loadPeople();
+  const id = r.open ?? cur?.id;
+  if (id != null && people.some(p => p.id === id)) await openPerson(id, id === cur?.id); else if (cur) await openPerson(cur.id, true); else goHome();
+  if ($("#lb").classList.contains("on")) {   // undone in the open picture: bring that picture back on screen
+    const j = photos.findIndex(p => p.id === lbLast);
+    photos.length ? show(j >= 0 ? j : Math.min(idx, photos.length - 1)) : closeLb();
+    note(`Undone: ${r.undone}`);
+  }
+}
+
+let sel = new Set();
+function updSel() {
+  const n = sel.size;
+  $("#grid").classList.toggle("selecting", n > 0);
+  $("#selc").textContent = n ? `${n} selected` : "Tick pictures (○ top-right corner) to move them to someone else.";
+  $("#moveTo").hidden = $("#clearSel").hidden = !n;
+}
+
+function renderPeople() {
+  const q = $("#q").value.trim().toLowerCase(), small = $("#showSmall").checked, named = $("#namedOnly").checked;
+  const list = people.filter(p => (small || p.n >= 3 || p.name) && (!named || p.name) && (!q || label(p).toLowerCase().includes(q)));
+  $("#tot").textContent = `${list.length} people`;
+  $("#people").innerHTML = list.map(p => `<div class="p${cur && cur.id === p.id ? " on" : ""}" data-id="${p.id}">
+    <img loading="lazy" src="/face/${p.cover}?r=${p.crot || 0}" alt=""><span class="nm${p.name ? "" : " un"}"><b>${esc(label(p))}</b><small>${p.n} picture${p.n === 1 ? "" : "s"}</small></span></div>`).join("");
+}
+// searching remembers where the list was; clearing the search (✕ or Esc) goes back there
+let listY = null;
+function onSearch() {
+  const v = $("#q").value;
+  if (v && listY === null) listY = $("#people").scrollTop;
+  $("#qx").hidden = !v;
+  renderPeople();
+  if (!v && listY !== null) { $("#people").scrollTop = listY; listY = null; }
+}
+function clearSearch() { $("#q").value = ""; onSearch(); }
+
+// keep=true after an action on this person's page: stay where you were instead of jumping to the top
+async function openPerson(id, keep) {
+  const y = $("main").scrollTop;
+  const d = await fetch(`/api/person?id=${id}`).then(r => r.json());
+  cur = d.person; photos = d.photos; order = d.order; sel = new Set(); updSel(); fillMoveTo(); rc = null; $("#rcbar").hidden = true;
+  $("#head").hidden = false;
+  $("#name").readOnly = $("#mergeInto").hidden = $("#hide").hidden = $("#recheck").hidden = !!cur.removed;
+  $("#cover").src = `/cover/${cur.cover}?r=${cur.crot || 0}`;
+  $("#name").value = cur.name || "";
+  $("#meta").textContent = cur.n > photos.length ? `the clearest ${photos.length} of ${cur.n} pictures` : `${photos.length} pictures`;
+  renderGrid();
+  renderPeople();
+  $("main").scrollTop = keep ? y : 0;
+}
+
+let rc = null, order = "year";   // re-check suggestions for the open person: [{photo, to, to_name}]
+function tile(p, i, extra = "") {
+  return `<div class="ph${sel.has(p.id) ? " sel" : ""}" data-i="${i}"><div class="pic"${p.rot ? ` style="transform:rotate(${p.rot}deg)"` : ""}><img loading="lazy" src="/thumb/${p.id}" alt=""></div><i class="ck" title="Select"></i>${p.video ? "<b>VIDEO</b>" : ""}${extra}<span>${esc(p.folder || "")}${p.taken ? " · " + p.taken.slice(0, 10) : ""}${p.video ? " · " + fmtT(p.t) : ""}</span></div>`;
+}
+function renderGrid() {
+  const groups = {};
+  if (order === "like")   // unnamed group / Unsorted: look-alikes together instead of by year
+    groups[cur.id === -2 ? "Look-alikes next to each other" : "Most alike first (least alike at the bottom)"] = photos.map((p, i) => [p, i]);
+  else photos.forEach((p, i) => (groups[p.video ? "From the videos" : p.taken ? p.taken.slice(0, 4) : "No date"] ??= []).push([p, i]));
+  const at = new Map(photos.map((p, i) => [p.id, i]));
+  const top = rc && rc.length ? `<h2>Re-check: these may not be ${esc(label(cur))} · ${rc.length}</h2><div class="row">` +
+    rc.map(s => tile(photos[at.get(s.photo)], at.get(s.photo), `<em>→ ${esc(s.to_name)}</em>`)).join("") + "</div>" : "";
+  $("#grid").innerHTML = top + (Object.entries(groups).map(([y, ps]) => `<h2>${y} · ${ps.length}</h2><div class="row">` +
+    ps.map(([p, i]) => tile(p, i)).join("") + "</div>").join("")
+    || '<div class="empty">No pictures left for this person.</div>');
+  frameAll();
+}
+
+// "Show faces": outline the face on every small picture, shifting the square crop so the face is in view
+let showBoxes = false;
+try { showBoxes = localStorage.getItem("pp_boxes") === "1"; } catch (e) {}
+function frame(img) {
+  const t = img.closest(".ph"), pic = img.parentElement, p = t && photos[+t.dataset.i];
+  pic.querySelectorAll(".fb").forEach(b => b.remove());
+  if (!showBoxes || !p || !p.boxes.length || !img.naturalWidth) { img.removeAttribute("style"); return; }
+  const S = pic.clientWidth, k = S / Math.min(img.naturalWidth, img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+  const cx = p.boxes.reduce((a, b) => a + (b[0] + b[2]) / 2, 0) / p.boxes.length, cy = p.boxes.reduce((a, b) => a + (b[1] + b[3]) / 2, 0) / p.boxes.length;
+  const ox = Math.min(0, Math.max(S - dw, S / 2 - cx * dw)), oy = Math.min(0, Math.max(S - dh, S / 2 - cy * dh));
+  Object.assign(img.style, {position: "absolute", width: dw + "px", height: dh + "px", left: ox + "px", top: oy + "px", objectFit: "fill"});
+  pic.insertAdjacentHTML("beforeend", p.boxes.map(([x1, y1, x2, y2]) =>
+    `<i class="fb" style="left:${ox + x1 * dw}px;top:${oy + y1 * dh}px;width:${(x2 - x1) * dw}px;height:${(y2 - y1) * dh}px"></i>`).join(""));
+}
+function frameAll() {
+  $("#faceBtn").setAttribute("aria-pressed", showBoxes);
+  document.querySelectorAll("#grid .pic img").forEach(i => i.complete && frame(i));
+}
+$("#grid").addEventListener("load", e => e.target.closest?.(".pic") && frame(e.target), true);
+$("#faceBtn").onclick = () => { showBoxes = !showBoxes; try { localStorage.setItem("pp_boxes", showBoxes ? "1" : "0"); } catch (e) {} frameAll(); };
+window.addEventListener("resize", () => showBoxes && cur && frameAll());
+
+let flashMs = 2000;
+function show(i, browsing) {
+  flashMs = browsing ? 500 : 2000;
+  idx = (i + photos.length) % photos.length;
+  const p = photos[idx];
+  setZoom(1);
+  $("#lbImg").src = `/full/${p.id}`;
+  $("#lbPath").textContent = `${idx + 1}/${photos.length} · ` + (p.video ? `${p.folder} at ${fmtT(p.t)}`
+    : `${p.taken || "no date"} · ${p.path}` + (p.copies > 1 ? ` (+${p.copies - 1} identical copies)` : ""));
+  $("#play").hidden = !p.video;
+  $("#showFace").hidden = !p.boxes.length;
+  const L = $("#faceLayer"); L.className = ""; clearTimeout(fadeTimer);
+  L.innerHTML = p.boxes.map(([x1, y1, x2, y2]) => `<div style="left:${x1 * 100}%;top:${y1 * 100}%;width:${(x2 - x1) * 100}%;height:${(y2 - y1) * 100}%"><span>${esc(label(cur))}</span></div>`).join("");
+  $("#lb").classList.add("on");
+  applyRot();
+  if ($("#lbImg").complete) flashFaces(flashMs);   // same picture reopened: no new load event
+}
+
+// turned pictures: the picture and its face outlines turn together, shrunk to fit the screen when on their side
+function applyRot() {
+  const img = $("#lbImg"), r = photos[idx]?.rot || 0, w = img.offsetWidth, h = img.offsetHeight, Z = $("#zoom");
+  const k = r % 180 && w && h ? Math.min(Z.clientWidth / h, Z.clientHeight / w, (img.naturalWidth || w) / w) : 1;
+  img.style.transform = $("#faceLayer").style.transform = r ? `rotate(${r}deg) scale(${k})` : "";
+}
+async function rotate() {
+  const p = photos[idx]; p.rot = ((p.rot || 0) + 90) % 360;
+  applyRot();
+  document.querySelectorAll(`.ph[data-i="${idx}"] .pic`).forEach(t => t.style.transform = p.rot ? `rotate(${p.rot}deg)` : "");
+  const r = await post("/api/rotate", {photo: p.id, rot: p.rot}).catch(() => ({}));
+  if (!r.ok) return alert("Could not save the turn. Close the Photo People window and open it again, then retry.");
+  // face pictures follow the turn: refresh the list and the big face at the top
+  loadPeople();
+  const d = await fetch(`/api/person?id=${cur.id}`).then(r => r.json()).catch(() => null);
+  if (d?.person) $("#cover").src = `/cover/${d.person.cover}?r=${d.person.crot || 0}`;
+}
+
+// outline the matched face(s) for 2 s, then fade; "Show face" (or F) brings it back
+let fadeTimer;
+function placeFaces() {   // layout (unzoomed) position; the zoom transform moves the outline with the picture
+  const img = $("#lbImg");
+  Object.assign($("#faceLayer").style, {left: img.offsetLeft + "px", top: img.offsetTop + "px", width: img.offsetWidth + "px", height: img.offsetHeight + "px"});
+}
+
+// mouse wheel zooms in/out around the pointer (1x-8x); when zoomed in, drag to look around
+let zs = 1, zx = 0, zy = 0, drag = null;
+function setZoom(s, x, y) {
+  zs = s; zx = s === 1 ? 0 : x; zy = s === 1 ? 0 : y;
+  const Z = $("#zoom"); Z.style.transform = `translate(${zx}px,${zy}px) scale(${zs})`; Z.classList.toggle("big", zs > 1);
+}
+$("#lb .img").addEventListener("wheel", e => {
+  e.preventDefault();
+  const c = e.currentTarget.getBoundingClientRect(), mx = e.clientX - c.left, my = e.clientY - c.top;
+  const s = Math.min(8, Math.max(1, zs * (e.deltaY < 0 ? 1.25 : 0.8)));
+  setZoom(s, mx - (mx - zx) * s / zs, my - (my - zy) * s / zs);
+}, {passive: false});
+$("#lb .img").onmousedown = e => { if (zs > 1) { drag = [e.clientX - zx, e.clientY - zy]; $("#zoom").classList.add("drag"); } };
+window.addEventListener("mousemove", e => drag && setZoom(zs, e.clientX - drag[0], e.clientY - drag[1]));
+window.addEventListener("mouseup", () => { drag = null; $("#zoom").classList.remove("drag"); });
+function flashFaces(ms) {
+  if (!$("#faceLayer").children.length) return;
+  placeFaces(); $("#faceLayer").className = "on";
+  clearTimeout(fadeTimer); fadeTimer = setTimeout(() => $("#faceLayer").className = "", typeof ms === "number" ? ms : 2000);
+}
+$("#lbImg").onload = () => { applyRot(); flashFaces(flashMs); };
+$("#showFace").onclick = () => flashFaces(2000);
+$("#rotate").onclick = rotate;
+window.addEventListener("resize", () => $("#lb").classList.contains("on") && (placeFaces(), applyRot()));
+const closeLb = () => $("#lb").classList.remove("on");
+
+$("#people").onclick = e => { const el = e.target.closest(".p"); if (el) openPerson(+el.dataset.id); };
+$("#q").oninput = onSearch;
+$("#q").onkeydown = e => { if (e.key === "Escape") clearSearch(); };
+$("#qx").onclick = () => { clearSearch(); $("#q").focus(); };
+$("#showSmall").onchange = $("#namedOnly").onchange = renderPeople;
+$("#grid").onclick = e => {
+  if (!cur) return homeClick(e);
+  const el = e.target.closest(".ph"); if (!el) return;
+  if (!e.target.closest(".ck") && !sel.size) return show(+el.dataset.i);
+  const id = photos[+el.dataset.i].id;   // while selecting, a click anywhere on a picture ticks it
+  sel.has(id) ? sel.delete(id) : sel.add(id);
+  document.querySelectorAll(`.ph[data-i="${el.dataset.i}"]`).forEach(t => t.classList.toggle("sel", sel.has(id))); updSel();
+};
+$("#selAll").onclick = () => { photos.forEach(p => sel.add(p.id)); document.querySelectorAll(".ph").forEach(el => el.classList.add("sel")); updSel(); };
+$("#clearSel").onclick = () => { sel.clear(); document.querySelectorAll(".ph.sel").forEach(el => el.classList.remove("sel")); updSel(); };
+async function move(ids, to, name) {
+  const r = await post("/api/move", {from: cur.id, photos: ids, to, name}).catch(() => ({}));
+  if (!r.ok) return alert("Could not move. Close the Photo People window and open it again, then retry.");
+  await loadPeople(); openPerson(cur.id, true); refreshUndo(true);
+}
+$("#recheck").onclick = async () => {
+  const b = $("#recheck"); b.disabled = true; b.textContent = "Checking…";
+  const r = await fetch(`/api/recheck?id=${cur.id}`).then(r => r.json()).catch(() => null);
+  b.disabled = false; b.textContent = "🔍 Re-check pictures";
+  if (!Array.isArray(r)) return alert("Re-check failed. Close the Photo People window and open it again, then retry.");
+  const ids = new Set(photos.map(p => p.id));
+  rc = r.filter(s => ids.has(s.photo));
+  $("#rcbar").hidden = false; $("#rcApply").hidden = !rc.length;
+  $("#rcmsg").textContent = rc.length ? `${rc.length} picture(s) look more like someone else (shown first, ticked). Untick any that are right, then:`
+    : `Everything looks like ${label(cur)}. Nothing to move.`;
+  sel = new Set(rc.map(s => s.photo)); updSel(); renderGrid(); $("main").scrollTop = 0;
+};
+$("#rcClose").onclick = () => { rc = null; $("#rcbar").hidden = true; sel.clear(); updSel(); renderGrid(); };
+$("#rcApply").onclick = async () => {
+  const moves = (rc || []).filter(s => sel.has(s.photo)).map(s => ({photo: s.photo, to: s.to}));
+  if (!moves.length) return alert("Tick the suggested pictures you want to move.");
+  if (!confirm(`Move ${moves.length} picture(s) out of ${label(cur)} as suggested?`)) return;
+  const r = await post("/api/moves", {from: cur.id, moves}).catch(() => ({}));
+  if (!r.ok) return alert("Could not move. Close the Photo People window and open it again, then retry.");
+  await loadPeople(); openPerson(cur.id, true); refreshUndo(true);
+};
+$("#undo").onclick = doUndo;
+$("#moveTo").onchange = async e => {
+  const to = e.target.value; e.target.value = "";
+  if (!to || !sel.size || String(cur.id) === to || (to === "none" && cur.removed)) return;
+  let name = null;
+  if (to === "new" && (name = prompt("Name for the new person (leave empty to name later):")) === null) return;
+  const tgt = to === "new" ? (name || "a new person") : to === "none" ? "Removed (not this person)" : people.find(p => String(p.id) === to).name;
+  if (confirm(`Move ${sel.size} picture(s) from ${label(cur)} to ${tgt}?`)) move([...sel], to, name);
+};
+$("#name").onkeydown = async e => {
+  if (e.key !== "Enter" || !cur) return;
+  await post("/api/name", {id: cur.id, name: $("#name").value});
+  await loadPeople(); openPerson(cur.id, true); refreshUndo(true);
+};
+$("#mergeInto").onchange = async e => {
+  const into = +e.target.value; if (!into || !cur || into === cur.id) return;
+  const tgt = people.find(p => p.id === into);
+  if (!confirm(`Move all of ${label(cur)}'s pictures into ${tgt.name}?`)) { e.target.value = ""; return; }
+  await post("/api/merge", {from: cur.id, into});
+  await loadPeople(); openPerson(into); refreshUndo(true);
+};
+$("#hide").onclick = async () => {
+  if (!cur || !confirm(`Hide ${label(cur)}? (for strangers or things that aren't faces)`)) return;
+  await post("/api/hide", {id: cur.id});
+  await loadPeople(); goHome(); refreshUndo(true);
+};
+$("#prev").onclick = () => show(idx - 1, true);
+$("#next").onclick = () => show(idx + 1, true);
+$("#close").onclick = closeLb;
+$("#reveal").onclick = () => post("/api/reveal", {photo: photos[idx].id});
+$("#play").onclick = async () => { const r = await post("/api/play", {photo: photos[idx].id}); if (!r.ok) alert(r.error); else if (r.from_start) note(`Install VLC to start at ${fmtT(photos[idx].t)} instead of the beginning`); };
+// move the open picture, then show the one that takes its place (no confirm: Undo is one key away)
+async function lbMoveTo(to) {
+  let name = null;
+  if (to === "new" && (name = prompt("Name for the new person (leave empty to name later):")) === null) return;
+  const id = photos[idx].id, at = idx;
+  const r = await post("/api/move", {from: cur.id, photos: [id], to, name}).catch(() => ({}));
+  if (!r.ok) return alert("Could not move. Close the Photo People window and open it again, then retry.");
+  lbLast = id;
+  const tgt = to === "none" ? "Removed (not this person)" : to === "new" ? (name || "a new person") : people.find(p => String(p.id) === to)?.name;
+  await loadPeople(); await openPerson(cur.id, true); refreshUndo(true);
+  note(`Moved to ${tgt}`);
+  photos.length ? show(Math.min(at, photos.length - 1)) : closeLb();
+}
+let noteTimer;
+function note(t) { $("#lbNote").textContent = t; clearTimeout(noteTimer); noteTimer = setTimeout(() => $("#lbNote").textContent = "", 2500); }
+$("#lbMove").oninput = e => {
+  const to = lbChoices.get(e.target.value); if (!to) return;
+  e.target.value = ""; e.target.blur(); lbMoveTo(to);
+};
+$("#notThem").onclick = () => { if (!cur.removed) lbMoveTo("none"); };
+// ---------- start page: "Is this the same person?" cards and family-tree photo suggestions ----------
+const wide = (photo, rot, box) => `<div class="wide"${rot ? ` style="transform:rotate(${rot}deg)"` : ""}><img src="/thumb/${photo}" alt="">${box ?
+  `<i class="fb" style="left:${box[0] * 100}%;top:${box[1] * 100}%;width:${(box[2] - box[0]) * 100}%;height:${(box[3] - box[1]) * 100}%"></i>` : ""}</div>`;
+let same = [], tree = null, treeAt = {};
+function goHome() {
+  cur = null; photos = []; $("#head").hidden = true; renderPeople(); $("main").scrollTop = 0;
+  if (!people.length) {
+    $("#grid").innerHTML = `<div class="empty"><h2>Welcome to Photo People</h2>Add the folders with your photos and videos, and the people in them will appear here.<br><br>
+      <button onclick="openFolders()">📁 Add your folders</button></div>`;
+    return;
+  }
+  $("#grid").innerHTML = `<h2>Is this the same person?</h2><div class="sub" style="margin-bottom:8px">Pictures nobody has named yet that look like someone you named. Check each one.</div>
+    <div class="cards" id="sameCards"><div class="sub">Looking for look-alikes…</div></div>
+    <div id="treeSec"><h2 style="margin-top:28px">Suggested pictures for the family tree</h2><div class="sub" style="margin-bottom:8px">People on the family tree who have no photo there yet, with their clearest picture here. Open it in its folder and upload it on the tree yourself.</div>
+    <div class="cards" id="treeCards"><div class="sub">Checking the family tree…</div></div></div>`;
+  loadSame(); loadTree();
+}
+async function loadSame() {
+  same = await fetch("/api/suggest").then(r => r.json()).catch(() => []);
+  renderSame();
+}
+function renderSame() {
+  const el = $("#sameCards"); if (!el) return;
+  el.innerHTML = same.length ? same.map((c, i) => `<div class="card" data-s="${i}">
+      <div class="pair"><img src="/cover/${c.cover}?r=${c.crot}" title="${esc(c.name)}" alt=""><span>?</span><img src="/cover/${c.face}?r=${c.rot}" alt=""></div>
+      <b>Is this ${esc(c.name)}?</b>${wide(c.photo, c.rot, c.box)}
+      <div class="btns"><button data-act="yes">Yes, move it</button><button data-act="no">No</button></div></div>`).join("")
+    : '<div class="sub">No look-alikes to check right now.</div>';
+}
+async function loadTree() {
+  tree = await fetch("/api/tree").then(r => r.json()).catch(() => ({error: "Could not reach the family tree."}));
+  const el = $("#treeCards"); if (!el) return;
+  if (tree.off) { $("#treeSec").remove(); return; }
+  if (tree.error) { el.innerHTML = `<div class="sub">${esc(tree.error)}</div>`; return; }
+  el.innerHTML = tree.people.length ? tree.people.map((p, i) => treeCard(p, i)).join("") +
+    (tree.total > tree.people.length ? `<div class="sub">…and ${tree.total - tree.people.length} more people.</div>` : "")
+    : '<div class="sub">Everyone on the family tree that has pictures here already has a photo there.</div>';
+}
+function treeCard(p, i) {
+  const f = p.faces[treeAt[p.person] || 0];
+  return `<div class="card tc" data-t="${i}"><div class="pair"><img class="face" src="/cover/${f.face}?r=${f.rot}" alt=""><div>
+      <b>${esc(p.name)}</b><div dir="rtl">${esc(p.tree)}</div><div class="sub">${p.n} pictures here · choice ${(treeAt[p.person] || 0) + 1} of ${p.faces.length}</div></div></div>
+    <div class="btns"><button data-act="reveal">Show in folder</button><button data-act="open">Open picture</button>${p.faces.length > 1 ? '<button data-act="another">Another picture</button>' : ""}</div></div>`;
+}
+async function homeClick(e) {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const sc = b.closest("[data-s]"), tc = b.closest("[data-t]");
+  if (sc) {
+    const c = same[+sc.dataset.s]; b.disabled = true;
+    const r = b.dataset.act === "yes" ? await post("/api/identify", {face: c.face, to: String(c.person)}).catch(() => ({}))
+      : await post("/api/notsame", {face: c.face, person: c.person}).catch(() => ({}));
+    if (!r.ok) { b.disabled = false; return alert("Could not save. Close the Photo People window and open it again, then retry."); }
+    same.splice(+sc.dataset.s, 1); renderSame();
+    if (b.dataset.act === "yes") { loadPeople(); refreshUndo(true); }
+    if (!same.length) loadSame();
+  } else if (tc) {
+    const p = tree.people[+tc.dataset.t], f = p.faces[treeAt[p.person] || 0];
+    if (b.dataset.act === "reveal") post("/api/reveal", {photo: f.photo});
+    if (b.dataset.act === "open") window.open(`/full/${f.photo}`, "_blank");
+    if (b.dataset.act === "another") { treeAt[p.person] = ((treeAt[p.person] || 0) + 1) % p.faces.length; tc.outerHTML = treeCard(p, +tc.dataset.t); }
+  }
+}
+$("#homeBtn").onclick = goHome;
+
+// ---------- "Who is this?" when the app opens ----------
+let who = null;
+async function askWho() {
+  const w = await fetch("/api/who").then(r => r.json()).catch(() => ({}));
+  if (!w.face) return closeWho();
+  who = w;
+  $("#whoFace").src = `/cover/${w.face}?r=${w.rot}`;
+  $("#whoWide").outerHTML = `<div class="wide" id="whoWide"${w.rot ? ` style="transform:rotate(${w.rot}deg)"` : ""}><img src="/thumb/${w.photo}" alt="">${w.box ?
+    `<i class="fb" style="left:${w.box[0] * 100}%;top:${w.box[1] * 100}%;width:${(w.box[2] - w.box[0]) * 100}%;height:${(w.box[3] - w.box[1]) * 100}%"></i>` : ""}</div>`;
+  $("#whoWhere").textContent = w.where || "";
+  const named = people.filter(p => p.name && !p.removed).sort((a, b) => a.name.localeCompare(b.name));
+  const dupe = n => named.filter(p => p.name === n).length > 1;
+  whoChoices = new Map(named.map(p => [dupe(p.name) ? `${p.name} (#${p.id})` : p.name, String(p.id)]));
+  $("#whoNames").innerHTML = [...whoChoices.keys()].map(k => `<option value="${esc(k)}">`).join("");
+  $("#whoName").value = ""; $("#who").hidden = false; $("#whoName").focus();
+}
+let whoChoices = new Map();
+function closeWho() { $("#who").hidden = true; who = null; }
+function whoSay(t) { $("#whoMsg").textContent = t; clearTimeout(whoSay.t); whoSay.t = setTimeout(() => $("#whoMsg").textContent = "", 4000); }
+async function whoSave() {
+  const v = $("#whoName").value.trim(); if (!who || !v) return $("#whoName").focus();
+  let to = whoChoices.get(v) || [...whoChoices].find(([k]) => k.toLowerCase() === v.toLowerCase())?.[1], name = null;
+  if (!to) { if (!confirm(`"${v}" is a new name. Add a new person called ${v}?`)) return; to = "new"; name = v; }
+  $("#whoSave").disabled = true; whoSay("Saving, and looking for other pictures of them…");
+  const r = await post("/api/identify", {face: who.face, to, name, follow: true}).catch(() => ({}));
+  $("#whoSave").disabled = false;
+  if (!r.ok) return whoSay(r.error || "Could not save. Close the Photo People window and open it again.");
+  const nm = name || v.replace(/ \(#\d+\)$/, "");
+  await loadPeople(); refreshUndo(true);
+  if (cur) openPerson(cur.id, true); else { loadSame(); }
+  await askWho();
+  whoSay(`Saved as ${nm}` + (r.more ? ` — and ${r.more} more picture${r.more === 1 ? "" : "s"} that look like them` : "") + ". Next one:");
+}
+$("#whoSave").onclick = whoSave;
+$("#whoName").onkeydown = e => { if (e.key === "Enter") whoSave(); if (e.key === "Escape") closeWho(); };
+$("#whoSkip").onclick = async () => { if (who) await post("/api/notsame", {face: who.face, person: 0}).catch(() => {}); askWho(); };
+$("#whoClose").onclick = closeWho;
+$("#who").onclick = e => { if (e.target.id === "who") closeWho(); };
+
+document.onkeydown = e => {
+  if (!$("#who").hidden) { if (e.key === "Escape") closeWho(); return; }
+  if (!$("#fold").hidden) { if (e.key === "Escape") closeFolders(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.target.closest?.("input")) { e.preventDefault(); return doUndo(); }
+  if (!$("#lb").classList.contains("on")) return;
+  if (e.target.id === "lbMove") { if (e.key === "Escape") { e.target.value = ""; e.target.blur(); } return; }
+  if (e.key === "m" || e.key === "M") { e.preventDefault(); return $("#lbMove").focus(); }
+  if (e.key === "Escape") closeLb();
+  if (e.key === "ArrowLeft") show(idx - 1, true);
+  if (e.key === "ArrowRight") show(idx + 1, true);
+  if (e.key === "f" || e.key === "F") flashFaces(2000);
+  if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey) rotate();   // Ctrl+R stays "reload"
+};
+// ---------- folders and scanning ----------
+let scanning = false, scanTimer = null;
+async function loadFolders() {
+  const d = await fetch("/api/folders").then(r => r.json()).catch(() => null);
+  if (!d) return;
+  $("#foldList").innerHTML = d.folders.length ? d.folders.map(f => `<div class="fr"><div class="fp">${esc(f.path)}
+      <small>${f.here ? `${f.n} photos and ${f.videos} videos looked at` : "Not found right now (unplugged drive?) — its pictures stay in the app"}</small></div>
+      <button data-rm="${esc(f.path)}">Remove</button></div>`).join("")
+    : '<div class="sub">No folders yet. Add the first one below.</div>';
+  const s = d.scan || {}, was = scanning;
+  scanning = !!s.running;
+  const line = s.running ? `${s.phase}` + (s.total ? ` (${s.done} of ${s.total})` : "") : (s.phase || "");
+  $("#foldMsg").textContent = line; $("#scanLine").textContent = s.running ? "⏳ " + line : "";
+  $("#scanBtn").hidden = scanning; $("#scanStop").hidden = !scanning;
+  clearTimeout(scanTimer);
+  if (scanning) scanTimer = setTimeout(loadFolders, 2000);
+  if (was && !scanning) { await loadPeople(); if (!cur) goHome(); }   // new people arrived
+  else if (scanning && (loadFolders.n = (loadFolders.n || 0) + 1) % 15 === 0) loadPeople();   // now and then while it runs
+  return d;
+}
+function openFolders() { $("#fold").hidden = false; loadFolders(); }
+function closeFolders() { $("#fold").hidden = true; }
+async function addFolder(path) {
+  $("#foldMsg").textContent = path ? "Adding…" : "Pick a folder in the window that opened (it may be behind the browser)…";
+  const r = await post("/api/folders/add", {path}).catch(() => ({}));
+  if (!r.ok) return $("#foldMsg").textContent = r.error || "Could not add that folder.";
+  $("#foldPath").value = "";
+  loadFolders();
+}
+$("#foldBtn").onclick = openFolders;
+$("#foldClose").onclick = closeFolders;
+$("#fold").onclick = e => { if (e.target.id === "fold") closeFolders(); };
+$("#foldAdd").onclick = () => addFolder("");
+$("#foldPath").onkeydown = e => { if (e.key === "Enter" && e.target.value.trim()) addFolder(e.target.value.trim()); };
+$("#scanBtn").onclick = async () => { await post("/api/scan", {}); setTimeout(loadFolders, 500); };
+$("#scanStop").onclick = async () => { await post("/api/scan", {stop: true}); $("#foldMsg").textContent = "Stopping after the current file…"; };
+$("#foldList").onclick = async e => {
+  const f = e.target.dataset?.rm; if (!f) return;
+  if (!confirm(`Stop looking in this folder?\n${f}`)) return;
+  const forget = confirm("Also remove its pictures from Photo People?\n\nOK: remove them (names given to faces only in these pictures are lost; this can't be undone).\nCancel: keep them in the app.\n\nYour files on disk are never touched.");
+  const r = await post("/api/folders/remove", {path: f, forget}).catch(() => ({}));
+  if (!r.ok) return alert("Could not remove it. Close Photo People and open it again, then retry.");
+  await loadFolders(); await loadPeople(); if (!cur) goHome();
+};
+
+loadPeople().then(async () => {
+  goHome();
+  const d = await loadFolders();
+  if (d && !d.folders.length) openFolders(); else askWho();   // first start: choose folders first
+});
+</script>
+</body>
+</html>

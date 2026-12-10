@@ -1,0 +1,14 @@
+# personal: your faces, names, thumbnails, settings and folder paths
+data/
+*.db
+*.db-wal
+*.db-shm
+names_backup.json
+# personal add-on (family-tree photo suggestions, talks to a private database)
+tree_photos.py
+*.env
+# downloaded by install.ps1 (large, and licensed separately)
+models/
+.venv/
+__pycache__/
+*.pyc
