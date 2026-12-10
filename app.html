@@ -304,11 +304,11 @@ $("#grid").addEventListener("load", e => e.target.closest?.(".pic") && frame(e.t
 $("#faceBtn").onclick = () => { showBoxes = !showBoxes; try { localStorage.setItem("pp_boxes", showBoxes ? "1" : "0"); } catch (e) {} frameAll(); };
 window.addEventListener("resize", () => showBoxes && cur && frameAll());
 
-let flashMs = 2000;
+let flashMs = 2000, lbShown = null;
 function show(i, browsing) {
   flashMs = browsing ? 500 : 2000;
   idx = (i + photos.length) % photos.length;
-  const p = photos[idx];
+  const p = photos[idx]; lbShown = p.id; $("#lbNote").textContent = "";
   setZoom(1);
   $("#lbImg").src = `/full/${p.id}`;
   $("#lbPath").textContent = `${idx + 1}/${photos.length} · ` + (p.video ? `${p.folder} at ${fmtT(p.t)}`
@@ -368,6 +368,8 @@ function flashFaces(ms) {
   clearTimeout(fadeTimer); fadeTimer = setTimeout(() => $("#faceLayer").className = "", typeof ms === "number" ? ms : 2000);
 }
 $("#lbImg").onload = () => { applyRot(); flashFaces(flashMs); };
+// a file that was moved, renamed or is on an unplugged drive: say so instead of a blank screen
+$("#lbImg").onerror = () => { clearTimeout(noteTimer); $("#lbNote").textContent = "This file is not where it was (moved, renamed or its drive is unplugged). Press Scan in 📁 Folders to find it again."; };
 $("#showFace").onclick = () => flashFaces(2000);
 $("#rotate").onclick = rotate;
 window.addEventListener("resize", () => $("#lb").classList.contains("on") && (placeFaces(), applyRot()));
@@ -391,7 +393,7 @@ $("#clearSel").onclick = () => { sel.clear(); document.querySelectorAll(".ph.sel
 async function move(ids, to, name) {
   const r = await post("/api/move", {from: cur.id, photos: ids, to, name}).catch(() => ({}));
   if (!r.ok) return alert("Could not move. Close the Photo People window and open it again, then retry.");
-  await loadPeople(); openPerson(cur.id, true); refreshUndo(true);
+  await Promise.all([loadPeople(), openPerson(cur.id, true)]); refreshUndo(true);
 }
 $("#recheck").onclick = async () => {
   const b = $("#recheck"); b.disabled = true; b.textContent = "Checking…";
@@ -454,9 +456,17 @@ async function lbMoveTo(to) {
   if (!r.ok) return alert("Could not move. Close the Photo People window and open it again, then retry.");
   lbLast = id;
   const tgt = to === "none" ? "Removed (not this person)" : to === "new" ? (name || "a new person") : people.find(p => String(p.id) === to)?.name;
-  await loadPeople(); await openPerson(cur.id, true); refreshUndo(true);
+  // show the next picture at once; the list and the grid catch up in the background
+  photos.splice(at, 1);
+  if (!photos.length) closeLb(); else show(Math.min(at, photos.length - 1));
   note(`Moved to ${tgt}`);
-  photos.length ? show(Math.min(at, photos.length - 1)) : closeLb();
+  await Promise.all([loadPeople(), openPerson(cur.id, true)]); refreshUndo(true);
+  if ($("#lb").classList.contains("on")) {   // the refreshed list may be in another order: keep the picture on screen (maybe browsed to meanwhile)
+    if (!photos.length) return closeLb();
+    const j = photos.findIndex(p => p.id === lbShown);
+    idx = j >= 0 ? j : Math.min(idx, photos.length - 1);
+    $("#lbPath").textContent = $("#lbPath").textContent.replace(/^\d+\/\d+/, `${idx + 1}/${photos.length}`);
+  }
 }
 let noteTimer;
 function note(t) { $("#lbNote").textContent = t; clearTimeout(noteTimer); noteTimer = setTimeout(() => $("#lbNote").textContent = "", 2500); }

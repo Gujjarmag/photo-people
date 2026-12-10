@@ -82,8 +82,13 @@ def faces_in(con, pid, photo_ids):
     """face ids of person `pid` in the given pictures and their identical copies"""
     out = []
     for ph in photo_ids:
-        out += [f for (f,) in con.execute("SELECT f.id FROM faces f JOIN photos p ON p.id=f.photo_id WHERE COALESCE(f.person_id, -2)=? AND "
-                "COALESCE(p.sha1, p.path)=(SELECT COALESCE(sha1, path) FROM photos WHERE id=?)", (pid, int(ph)))]
+        r = con.execute("SELECT sha1, path FROM photos WHERE id=?", (int(ph),)).fetchone()
+        if not r:
+            continue
+        # look the copies up by sha1 (or path) first: a COALESCE(...) match can't use an index and scans every face
+        copies = (f"sha1=?", r[0]) if r[0] else ("path=? AND sha1 IS NULL", r[1])
+        out += [f for (f,) in con.execute(f"SELECT f.id FROM faces f WHERE COALESCE(f.person_id, -2)=? AND f.photo_id IN "
+                f"(SELECT id FROM photos WHERE {copies[0]})", (pid, copies[1]))]
     return out
 
 

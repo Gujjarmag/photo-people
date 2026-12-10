@@ -9,12 +9,13 @@ A file named STOP in the data folder stops it cleanly. When it finishes, new fac
 import argparse, hashlib, io, json, os, sqlite3, sys, time
 import numpy as np
 import cv2
-from PIL import Image, ImageOps
+from PIL import Image, ImageFile, ImageOps
 import pillow_heif
 import config
 from faces import FaceEngine, face_quality
 
 pillow_heif.register_heif_opener()
+ImageFile.LOAD_TRUNCATED_IMAGES = True   # a photo cut short (bad copy or recovery) still shows its faces; the rest is grey
 Image.MAX_IMAGE_PIXELS = None
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".webp"}
 VIDEO_EXTS = {".mp4", ".mkv", ".avi", ".mov", ".m4v", ".mpg", ".mpeg", ".wmv", ".3gp", ".mts", ".m2ts", ".vob", ".webm", ".flv"}
@@ -178,11 +179,54 @@ def find_new(con, folders):
     for root in folders:
         for dp, _, fs in os.walk(root):   # a folder on an unplugged drive simply yields nothing
             for f in fs:
+                if f.startswith("._"):   # notes a Mac leaves next to copied files, not pictures
+                    continue
                 ext = os.path.splitext(f)[1].lower()
                 p = os.path.join(dp, f)
                 if (ext in PHOTO_EXTS or ext in VIDEO_EXTS) and p.lower() not in done:
                     todo[p.lower()] = p   # folders inside other added folders are walked once
-    return sorted(todo.values())
+    moved = relink(con, todo.values())
+    return sorted(p for p in todo.values() if p not in moved)
+
+
+def relink(con, new_files):
+    """Files that were moved or renamed keep their faces and names: a new file is the same as a known one whose old
+    place is gone (on a drive that is plugged in) when a photo has the same SHA-1, or a video the same name and size.
+    Returns the new paths that were linked."""
+    with con:   # videos from older versions were stored without their size; note it while the file is still there
+        for i, p in con.execute("SELECT id, path FROM photos WHERE folder='video file' AND COALESCE(size, 0)=0").fetchall():
+            if os.path.isfile(p):
+                con.execute("UPDATE photos SET size=? WHERE id=?", (os.path.getsize(p), i))
+    names = {}
+    for p in new_files:
+        names.setdefault(os.path.basename(p).lower(), []).append(p)
+    if not names:
+        return set()
+    gone = {}   # file name -> known rows whose file is no longer there
+    for i, p, size, sha, folder in con.execute("SELECT id, path, size, sha1, folder FROM photos WHERE video_path IS NULL AND error IS NULL"):
+        n = os.path.basename(p).lower()
+        if n in names and os.path.isdir(os.path.splitdrive(p)[0] + os.sep) and not os.path.exists(p):
+            gone.setdefault(n, []).append((i, p, size, sha, folder == "video file"))
+    linked = set()
+    with con:
+        for n, olds in gone.items():
+            for i, old, size, sha, video in olds:
+                for p in names[n]:
+                    if p in linked or os.path.getsize(p) != size:
+                        continue
+                    if not video:
+                        with open(p, "rb") as f:
+                            if hashlib.sha1(f.read()).hexdigest() != sha:
+                                continue
+                        con.execute("UPDATE photos SET path=?, folder=? WHERE id=?", (p, os.path.basename(os.path.dirname(p)), i))
+                    else:   # the video's face rows are named <video>#t=..#n and cut their pictures from video_path
+                        con.execute("UPDATE photos SET path=? WHERE id=?", (p, i))
+                        con.execute("UPDATE photos SET video_path=?, path=?||SUBSTR(path, ?) WHERE video_path=?", (p, p, len(old) + 1, old))
+                    linked.add(p)
+                    break
+    if linked:
+        print(f"{len(linked)} moved or renamed file(s) found again, names kept", flush=True)
+    return linked
 
 
 def main():
